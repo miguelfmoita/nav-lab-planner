@@ -1,4 +1,4 @@
-# Nav Lab Planner · v0.2.2
+# Nav Lab Planner · v0.2.3
 
 Uma Vida a Caminhar · GPX Explorer
 
@@ -9,7 +9,7 @@ Importa GPX locais com **Importar GPX**. Os ficheiros ficam na memória durante 
 - **Stages** permite isolar tracks ou, num track único, segmentos. All stages repõe o percurso completo. A demonstração divide um percurso de Chevreuse em duas partes.
 - **Segment Analysis** permite ajustar o intervalo em km. Fecha a secção para remover a seleção.
 - **Waypoints** permite pesquisar nomes e descrições. Cada etapa inclui os pontos mais próximos dessa etapa e os que ficam a até 25 m dela. Pode haver pontos partilhados.
-- D+ e D− usam as altitudes originais sem suavização. Sem altimetria completa ficam indisponíveis.
+- D+ e D− usam a altimetria selecionada. Raw preserva os valores originais. Sem altimetria completa ficam indisponíveis.
 
 Para testar localmente, executa `python3 -m http.server 8080` nesta pasta e abre http://localhost:8080/. Para publicar no GitHub Pages seleciona main e / (root).
 
@@ -24,3 +24,9 @@ From e To usam a posição projetada de cada waypoint no percurso atual. Em pass
 Cada par de pontos com distância positiva é classificado pelo declive horizontal. Plano inclui −2% a +2%. As médias de subida e descida são ponderadas pela distância de cada classe. D+ e D− incluem também as pequenas variações no plano. O ruído da altimetria pode afetar os valores.
 
 Subidas procura um mínimo local e o máximo seguinte até uma perda de 30 m ou ao fim dos dados contínuos. Exige 500 m de extensão, 100 m de ganho líquido e 4% de inclinação média. A lista abrange toda a etapa ou percurso ativo. Δh representa a diferença de cotas. A deteção é experimental.
+
+## Descidas e suavização
+
+Descidas aplica os mesmos critérios em sentido inverso. A perda líquida mínima é de 100 m em pelo menos 500 m, com declive médio de −4% ou mais acentuado. Uma recuperação de 30 m desde o mínimo fecha uma descida.
+
+A janela de 10, 25, 50 ou 100 m corresponde à largura total da média móvel centrada, ponderada pela distância horizontal sobre o perfil interpolado linearmente. A janela encurta simetricamente nas extremidades, preservando as cotas inicial e final. Não atravessa segmentos, falhas de altitude ou pontos consecutivos de distância nula. A alteração recalcula perfil, estatísticas e deteção de subidas e descidas mantendo o intervalo quilométrico. Os waypoints conservam as referências originais. A suavização pode reduzir tanto o ruído como as ondulações reais.

@@ -66,7 +66,11 @@
   climbs.innerHTML =
     '<summary></summary><small class="method">Deteção experimental em toda a vista ativa. Mínimo de 500 m, 100 m de ganho líquido e 4% de declive médio. Uma descida de 30 m desde o máximo separa duas subidas. Seleciona uma para a analisar.</small><div></div>';
   body.append(climbs);
-  const climbList = climbs.lastElementChild;
+  const descents = climbs.cloneNode(true);
+  descents.classList.add("descents");
+  descents.querySelector(".method").textContent =
+    "Deteção experimental em toda a vista ativa. Mínimo de 500 m, 100 m de perda líquida e 4% de declive médio em descida. Uma subida de 30 m desde o mínimo separa duas descidas. Seleciona uma para a analisar.";
+  body.append(descents);
   const kmText = (v) =>
     v.toLocaleString("pt-PT", {
       minimumFractionDigits: 2,
@@ -77,7 +81,7 @@
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     }) + "%";
-  function findClimbs() {
+  function findSlopes(sign) {
     const result = [];
     for (const { p } of pieces) {
       let foot = null,
@@ -85,7 +89,7 @@
       function finish() {
         if (!foot) return;
         const length = peak[3] - foot[3],
-          gain = peak[2] - foot[2];
+          gain = sign * (peak[2] - foot[2]);
         if (length >= 0.5 && gain >= 100 && gain >= 40 * length)
           result.push({ lo: foot[3], hi: peak[3], length, gain });
         foot = peak = null;
@@ -95,9 +99,9 @@
           finish();
           continue;
         }
-        if (peak && peak[2] - pt[2] >= 30) finish();
-        if (!foot || pt[2] <= foot[2]) foot = peak = pt;
-        if (pt[2] > peak[2]) peak = pt;
+        if (peak && sign * (peak[2] - pt[2]) >= 30) finish();
+        if (!foot || sign * (pt[2] - foot[2]) <= 0) foot = peak = pt;
+        if (sign * (pt[2] - peak[2]) > 0) peak = pt;
       }
       finish();
     }
@@ -121,10 +125,19 @@
         sel.selectedIndex = sel.options.length - 1;
       }
     }
-    detected = findClimbs();
-    climbs.firstElementChild.textContent = "Subidas · " + detected.length;
+    prepareSlopes();
+  }
+  function prepareSlopes() {
+    detected = [];
+    renderSlopes(climbs, 1, "Subidas");
+    renderSlopes(descents, -1, "Descidas");
+  }
+  function renderSlopes(section, sign, label) {
+    const slopes = findSlopes(sign),
+      climbList = section.lastElementChild;
+    section.firstElementChild.textContent = label + " · " + slopes.length;
     climbList.replaceChildren(
-      ...detected.map(({ lo, hi, length, gain }, i) => {
+      ...slopes.map(({ lo, hi, length, gain }, i) => {
         const btn = document.createElement("button");
         btn.textContent =
           i +
@@ -135,21 +148,24 @@
           kmText(hi) +
           " · " +
           kmText(length) +
-          " · Δh +" +
+          (sign > 0 ? " · Δh +" : " · Δh −") +
           Math.round(gain) +
           " m · " +
-          percent(gain / (10 * length));
+          percent((sign * gain) / (10 * length));
         btn.onclick = () => {
           apply(lo, hi);
           frameSelection();
         };
+        detected.push({ lo, hi, btn });
         return btn;
       }),
     );
-    if (!detected.length)
+    if (!slopes.length)
       climbList.textContent = current.complete
-        ? "Sem subidas que cumpram os critérios."
-        : "Altimetria incompleta. Sem subidas identificadas nos dados disponíveis.";
+        ? "Sem " + label.toLowerCase() + " que cumpram os critérios."
+        : "Altimetria incompleta. Sem " +
+          label.toLowerCase() +
+          " identificadas nos dados disponíveis.";
   }
   function frameSelection() {
     const bounds = L.latLngBounds([]);
@@ -179,11 +195,8 @@
         Array.from(sel.options).find((o) => o.value !== "" && +o.value === v)
           ?.value ?? "";
     }
-    detected.forEach(({ lo, hi }, i) =>
-      climbList.children[i].setAttribute(
-        "aria-pressed",
-        String(lo === a && hi === b),
-      ),
+    detected.forEach(({ lo, hi, btn }) =>
+      btn.setAttribute("aria-pressed", String(lo === a && hi === b)),
     );
   }
   function getData() {
@@ -321,7 +334,10 @@
         : "D+/D− calculados ponto a ponto, com interpolação nos limites.";
     if (!incomplete)
       note.textContent +=
-        " Plano de −2% a +2%. Declives médios ponderados pela distância, sem suavização.";
+        " Plano de −2% a +2%. Declives médios ponderados pela distância, " +
+        ($("smooth").value === "0"
+          ? "sem suavização."
+          : "suavização de " + $("smooth").value + " m.");
     const l = (a / axis) * 100,
       r = (b / axis) * 100;
     range.style.left = l + "%";
@@ -370,8 +386,16 @@
     syncSliders();
     paint();
   }
+  let lastView = null;
   function sync() {
-    if (current && activeKey === signature && enable.open === !body.hidden) {
+    const updated = current !== lastView;
+    lastView = current;
+    if (
+      !updated &&
+      current &&
+      activeKey === signature &&
+      enable.open === !body.hidden
+    ) {
       if (enable.open) syncSliders();
       return;
     }
@@ -388,7 +412,7 @@
       prepareChoices();
       a = 0;
       b = total;
-    }
+    } else if (updated && current) prepareSlopes();
     apply(a, b);
   }
   enable.ontoggle = () => {

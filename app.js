@@ -522,9 +522,98 @@ $("profile").addEventListener("pointerleave", () => {
   drawProfile();
 });
 let activeKey = "";
-function activate(i, j = 0) {
+// Integrate the linear GPX profile over a centred window in kilometres.
+// Shorten both halves equally at boundaries to preserve endpoint heights.
+function smoothSegment(raw, metres) {
+  const out = raw.map((p) => ({ ...p }));
+  for (let first = 0; first < raw.length;) {
+    if (raw[first].z === null) {
+      first++;
+      continue;
+    }
+    let end = first;
+    while (
+      end + 1 < raw.length &&
+      raw[end + 1].z !== null &&
+      raw[end + 1].k > raw[end].k
+    )
+      end++;
+    const areas = [0];
+    for (let i = first + 1; i <= end; i++) {
+      const u = raw[i - 1],
+        v = raw[i];
+      areas.push(areas.at(-1) + ((v.k - u.k) * (u.z + v.z)) / 2);
+    }
+    function integral(x) {
+      let lo = first,
+        hi = end;
+      while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (raw[mid].k <= x) lo = mid;
+        else hi = mid;
+      }
+      const u = raw[lo],
+        v = raw[hi],
+        dx = x - u.k;
+      return (
+        areas[lo - first] + dx * (u.z + (dx * (v.z - u.z)) / (2 * (v.k - u.k)))
+      );
+    }
+    for (let i = first + 1; i < end; i++) {
+      const x = raw[i].k,
+        r = Math.min(metres / 2000, x - raw[first].k, raw[end].k - x);
+      if (r > 1e-9) out[i].z = (integral(x + r) - integral(x - r)) / (2 * r);
+    }
+    first = end + 1;
+  }
+  return out;
+}
+function smoothView(view, metres) {
+  const segments = view.segments.map((s) => smoothSegment(s, metres)),
+    pts = segments.flat();
+  let up = 0,
+    down = 0,
+    min = Infinity,
+    max = -Infinity;
+  for (const s of segments)
+    for (const [i, p] of s.entries()) {
+      if (p.z === null) continue;
+      min = Math.min(min, p.z);
+      max = Math.max(max, p.z);
+      if (i && s[i - 1].z !== null) {
+        const dz = p.z - s[i - 1].z;
+        up += Math.max(0, dz);
+        down += Math.max(0, -dz);
+      }
+    }
+  return {
+    ...view,
+    segments,
+    pts,
+    up: view.complete ? up : null,
+    down: view.complete ? down : null,
+    min: isFinite(min) ? min : null,
+    max: isFinite(max) ? max : null,
+  };
+}
+let filtered = null;
+$("smooth").onchange = () => {
+  if (!current) return;
+  const [i, j] = activeKey.split("/").map(Number);
+  activate(i, j, true);
+};
+function activate(i, j = 0, preserve = false) {
   const master = routes[i],
-    views = [master, ...master.parts];
+    metres = Number($("smooth").value);
+  if (!filtered || filtered.master !== master || filtered.metres !== metres) {
+    const raw = [master, ...master.parts];
+    filtered = {
+      master,
+      metres,
+      views: metres ? raw.map((v) => smoothView(v, metres)) : raw,
+    };
+  }
+  const views = filtered.views;
   current = views[j];
   activeKey = i + "/" + j;
   $("stages").hidden = views.length < 3;
@@ -553,11 +642,11 @@ function activate(i, j = 0) {
     }),
   );
   if (!current) return;
-  selected = -1;
+  if (!preserve) selected = -1;
   hover = null;
   hoverLayer.clearLayers();
   $("readout").textContent = "";
-  $("search").value = "";
+  if (!preserve) $("search").value = "";
   $("title").textContent = current.label;
   $("description").textContent =
     current.pts.length +
@@ -566,8 +655,10 @@ function activate(i, j = 0) {
     (current.segments.length === 1 ? " segmento" : " segmentos") +
     (current.complete ? "" : " · Altitude incompleta; D+/D− indisponíveis");
   showStats();
-  mapDraw();
-  fit();
+  if (!preserve) {
+    mapDraw();
+    fit();
+  }
   list();
   drawProfile();
 }
@@ -663,24 +754,30 @@ if (location.protocol !== "file:" && "serviceWorker" in navigator)
   const credits = panel.querySelector(".leaflet-bottom.leaflet-right");
   const scale = panel.querySelector(".leaflet-bottom.leaflet-left");
   function alignProfile() {
-    if (active) panel.style.setProperty("--credit-height", Math.max(credits.offsetHeight, scale.offsetHeight) + "px");
+    if (active)
+      panel.style.setProperty(
+        "--credit-height",
+        Math.max(credits.offsetHeight, scale.offsetHeight) + "px",
+      );
   }
   const controls = new ResizeObserver(alignProfile);
   controls.observe(credits);
   controls.observe(scale);
   new ResizeObserver(() => {
-    if (active) map.invalidateSize({pan:false});
+    if (active) map.invalidateSize({ pan: false });
   }).observe($("map"));
   // An installed iPhone app may report a viewport shorter than the display
   // even with viewport-fit=cover and a translucent status bar.
   function sizePanel() {
     panel.style.removeProperty("height");
-    const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    const standalone =
+      navigator.standalone || matchMedia("(display-mode: standalone)").matches;
     if (!active || !standalone || !/iPhone/.test(navigator.userAgent)) return;
     const rect = panel.getBoundingClientRect();
-    const target = rect.width > rect.height
-      ? Math.min(screen.width, screen.height)
-      : Math.max(screen.width, screen.height);
+    const target =
+      rect.width > rect.height
+        ? Math.min(screen.width, screen.height)
+        : Math.max(screen.width, screen.height);
     const gap = target - rect.bottom;
     if (gap > 0 && gap <= 100 && Math.abs(rect.top) < 1)
       panel.style.height = target + "px";
