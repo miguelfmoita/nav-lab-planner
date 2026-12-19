@@ -671,7 +671,22 @@ if (location.protocol !== "file:" && "serviceWorker" in navigator)
   new ResizeObserver(() => {
     if (active) map.invalidateSize({pan:false});
   }).observe($("map"));
+  // An installed iPhone app may report a viewport shorter than the display
+  // even with viewport-fit=cover and a translucent status bar.
+  function sizePanel() {
+    panel.style.removeProperty("height");
+    const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    if (!active || !standalone || !/iPhone/.test(navigator.userAgent)) return;
+    const rect = panel.getBoundingClientRect();
+    const target = rect.width > rect.height
+      ? Math.min(screen.width, screen.height)
+      : Math.max(screen.width, screen.height);
+    const gap = target - rect.bottom;
+    if (gap > 0 && gap <= 100 && Math.abs(rect.top) < 1)
+      panel.style.height = target + "px";
+  }
   function resize() {
+    sizePanel();
     alignProfile();
     requestAnimationFrame(() => {
       map.invalidateSize({ pan: false });
