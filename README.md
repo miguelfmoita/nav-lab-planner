@@ -1,10 +1,10 @@
-# Nav Lab Planner · v0.2.3
+# Nav Lab Planner · v0.3.0
 
 Uma Vida a Caminhar · GPX Explorer
 
 [Open Planner](https://miguelfmoita.github.io/nav-lab-planner/)
 
-Importa GPX locais com **Importar GPX**. Os ficheiros ficam na memória durante a sessão. Os fornecedores de mapas recebem pedidos das zonas visualizadas. Os mapas requerem Internet.
+Importa GPX locais com **Importar GPX**. Os ficheiros ficam na memória durante a sessão até escolheres Guardar. Os fornecedores de mapas recebem pedidos das zonas visualizadas. Os mapas requerem Internet.
 
 - **Stages** permite isolar tracks ou, num track único, segmentos. All stages repõe o percurso completo. A demonstração divide um percurso de Chevreuse em duas partes.
 - **Segment Analysis** permite ajustar o intervalo em km. Fecha a secção para remover a seleção.
@@ -30,3 +30,7 @@ Subidas procura um mínimo local e o máximo seguinte até uma perda de 30 m ou 
 Descidas aplica os mesmos critérios em sentido inverso. A perda líquida mínima é de 100 m em pelo menos 500 m, com declive médio de −4% ou mais acentuado. Uma recuperação de 30 m desde o mínimo fecha uma descida.
 
 A janela de 10, 25, 50 ou 100 m corresponde à largura total da média móvel centrada, ponderada pela distância horizontal sobre o perfil interpolado linearmente. A janela encurta simetricamente nas extremidades, preservando as cotas inicial e final. Não atravessa segmentos, falhas de altitude ou pontos consecutivos de distância nula. A alteração recalcula perfil, estatísticas e deteção de subidas e descidas mantendo o intervalo quilométrico. Os waypoints conservam as referências originais. A suavização pode reduzir tanto o ruído como as ondulações reais.
+
+## Biblioteca local
+
+Guardar mantém o GPX completo, mesmo com uma etapa isolada ou suavização ativa. A biblioteca IndexedDB é local ao navegador ou app instalada. O GPX não é enviado para o repositório. Guardar cópia cria uma entrada separada. Atualizar substitui um percurso por outro GPX após validação e confirmação, conservando o nome da entrada. Exportar recupera o GPX sem suavização. Eliminar remove só a cópia local. Mantém os originais na Drive porque o armazenamento local pode ser limpo. Não existe sincronização entre dispositivos.

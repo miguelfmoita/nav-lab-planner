@@ -616,6 +616,7 @@ function activate(i, j = 0, preserve = false) {
   const views = filtered.views;
   current = views[j];
   activeKey = i + "/" + j;
+  $("saveRoute").textContent=master.savedId?"Guardar cópia":"Guardar";
   $("stages").hidden = views.length < 3;
   $("stageCount").textContent =
     "· " + (j ? current.label + " / " : "") + master.parts.length;
@@ -699,7 +700,8 @@ $("file").onchange = async (e) => {
   let first = routes.length;
   for (const f of e.target.files) {
     try {
-      routes.push(parseGPX(await f.text(), f.name.replace(/\.gpx$/i, "")));
+      const xml=await f.text();
+      routes.push({...parseGPX(xml,f.name.replace(/\.gpx$/i,"")),xml,filename:f.name});
     } catch (err) {
       errors.push(f.name + ": " + err.message);
     }
@@ -731,12 +733,8 @@ for (const [i, set] of [pts.slice(0, mid + 1), pts.slice(mid)].entries()) {
   tr.before(t);
 }
 tr.remove();
-routes.push(
-  parseGPX(
-    new XMLSerializer().serializeToString(demoDoc),
-    "Chevreuse · Demonstração",
-  ),
-);
+const demoXml=new XMLSerializer().serializeToString(demoDoc);
+routes.push({...parseGPX(demoXml,"Chevreuse · Demonstração"),xml:demoXml,filename:"Chevreuse.gpx"});
 options(0);
 if (location.protocol !== "file:" && "serviceWorker" in navigator)
   navigator.serviceWorker

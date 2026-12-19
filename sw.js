@@ -1,10 +1,11 @@
 const prefix = "planner-" + self.registration.scope + "-",
-  cache = prefix + "0.2.3";
+  cache = prefix + "0.3.0";
 const files = [
   "./",
   "index.html",
-  "app.js?v=0.2.3",
-  "segment-analysis.js?v=0.2.3",
+  "app.js?v=0.3.0",
+  "library.js?v=0.3.0",
+  "segment-analysis.js?v=0.3.0",
   "leaflet.css",
   "leaflet.js",
   "manifest.webmanifest",

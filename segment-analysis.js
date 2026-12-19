@@ -386,7 +386,7 @@
     syncSliders();
     paint();
   }
-  let lastView = null;
+  let lastView = null, lastSource = null;
   function sync() {
     const updated = current !== lastView;
     lastView = current;
@@ -400,7 +400,8 @@
       return;
     }
     const d = getData(),
-      changed = d.key !== signature;
+      source = routes[Number($("route").value)], changed = d.key !== signature || source !== lastSource;
+    lastSource = source;
     signature = d.key;
     pieces = d.pieces;
     total = d.total;
