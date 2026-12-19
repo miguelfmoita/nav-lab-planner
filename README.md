@@ -1,4 +1,4 @@
-# Nav Lab Planner · v0.2.0
+# Nav Lab Planner · v0.2.1
 
 Uma Vida a Caminhar · GPX Explorer
 

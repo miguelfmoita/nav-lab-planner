@@ -659,14 +659,20 @@ if (location.protocol !== "file:" && "serviceWorker" in navigator)
   let active = false,
     scroll = 0,
     profileVisible = true;
+  const panel = $("navigationPanel");
+  const credits = panel.querySelector(".leaflet-bottom.leaflet-right");
+  const scale = panel.querySelector(".leaflet-bottom.leaflet-left");
+  function alignProfile() {
+    if (active) panel.style.setProperty("--credit-height", Math.max(credits.offsetHeight, scale.offsetHeight) + "px");
+  }
+  const controls = new ResizeObserver(alignProfile);
+  controls.observe(credits);
+  controls.observe(scale);
+  new ResizeObserver(() => {
+    if (active) map.invalidateSize({pan:false});
+  }).observe($("map"));
   function resize() {
-    if (active) {
-      const height = Math.min(
-        window.innerHeight,
-        window.visualViewport?.height || window.innerHeight,
-      );
-      $("navigationPanel").style.setProperty("--im-height", height + "px");
-    }
+    alignProfile();
     requestAnimationFrame(() => {
       map.invalidateSize({ pan: false });
       drawProfile();
