@@ -46,7 +46,7 @@ body.immersive #imGlass #readout:empty{display:block;visibility:hidden}
 </style><style>
 #title,.wp,summary,#choices button{overflow-wrap:anywhere}
 .layout>*{min-width:0}
-#wpDetails,#stages,#navigationPanel .sa-panel{background:white;border:1px solid var(--line);border-radius:10px;padding:0;margin:10px 0 0}
+#layers,#wpDetails,#stages,#navigationPanel .sa-panel{background:white;border:1px solid var(--line);border-radius:10px;padding:0;margin:10px 0 0}
 aside.wp-panel{padding:0}
 details>summary{cursor:pointer;font-size:16px;font-weight:650;padding:13px}
 #choices,.sa-body,.wp-content{padding:0 12px 12px}
@@ -54,7 +54,7 @@ details>summary{cursor:pointer;font-size:16px;font-weight:650;padding:13px}
 #choices small{display:block;margin-top:3px}
 #choices [aria-pressed=true]{background:#17383d;color:white}
 #choices [aria-pressed=true] small{color:white}
-body.immersive #wpDetails,body.immersive #stages,body.immersive .sa-panel{display:none!important}
+body.immersive #layers,body.immersive #wpDetails,body.immersive #stages,body.immersive .sa-panel{display:none!important}
 #stageCount{font-weight:400}
 .wp.selected{outline:2px solid #17666d;outline-offset:-2px}
 </style><link rel="apple-touch-icon" href="icon-192.png"><style>.wpicon.chosen{color:white;background:#17383d;outline:3px solid white;transform-origin:center}#choices button[aria-pressed=true]:before{content:"✓ "}</style><style>
@@ -88,11 +88,35 @@ body.immersive #imGlass{bottom:calc(var(--floor) + var(--credit-height,34px) + 6
 .libactions{gap:5px;margin-top:10px}
 #library .libactions button{font-size:13px;padding:6px 9px}
 #status{overflow-wrap:anywhere}
-</style></head><body><header><div class="headbar"><small>UMA VIDA A CAMINHAR</small><button id="refresh" type="button">Atualizar app ↻</button></div><h1>Nav Lab Planner</h1><p>GPX Explorer · V0.3.0</p></header><main><div class="routebar"><b>Percurso</b><select id="route" aria-label="Percurso"></select><label>Importar GPX<input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml,application/xml" multiple hidden></label></div><div class="libbar"><button id="openLib">Biblioteca</button><button id="saveRoute">Guardar</button></div>
+</style><style>
+.lyBody{padding:0 12px 12px;overflow-wrap:anywhere}
+.lyBody [hidden]{display:none}
+.lyButtons,.lyRow,.lyName{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.lyButtons,#lySession{width:100%;margin-top:9px}
+.lyBody button{font-size:13px;min-height:40px;padding:7px 10px}
+.lyButtons button{flex:1}
+.lyRow{padding:10px 0;border-bottom:1px solid var(--line)}
+.lyName{flex:1 1 190px;min-width:0;flex-wrap:nowrap}
+.lyName input{flex:none;width:20px;height:20px;margin:0;accent-color:#17666d}
+.lyName small{display:block;font-weight:400;margin-top:3px}
+.lyName svg{flex:none}
+#lyMain{padding:0 10px;background:#edf5f2;border-radius:8px}
+#lyMain .lyRow{border:0}
+#lyMessage:empty{display:none}
+#lyMessage{font-size:13px}
+#layerCount{font-weight:400}
+#lySession{font-size:16px;max-width:100%}
+</style></head><body><header><div class="headbar"><small>UMA VIDA A CAMINHAR</small><button id="refresh" type="button">Atualizar app ↻</button></div><h1>Nav Lab Planner</h1><p>GPX Explorer · V0.4.0</p></header><main><div class="routebar"><b>Percurso</b><select id="route" aria-label="Percurso"></select><label>Importar GPX<input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml,application/xml" multiple hidden></label></div><div class="libbar"><button id="openLib">Biblioteca</button><button id="saveRoute">Guardar</button></div>
 <dialog id="library" aria-labelledby="libTitle">
 <div class="libhead"><h2 id="libTitle">Biblioteca local</h2><button id="libClose">Fechar</button></div>
 <p>Só neste dispositivo e navegador. Mantém os originais na Drive. Limpar os dados do site pode apagar estas cópias.</p>
 <input type="search" id="libSearch" placeholder="Pesquisar por nome ou ficheiro" aria-label="Pesquisar percursos">
 <p id="libError" role="alert"></p><div id="libList"></div>
 <input id="libFile" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
-</dialog><div id="status" role="status"></div><div class="route-summary"><h3 id="title"></h3><div class="stats" id="stats"></div><p id="description" class="muted"></p><label class="smoothing">Suavização da altimetria<select id="smooth"><option value="0" selected>Raw</option><option value="10">10 m</option><option value="25">25 m</option><option value="50">50 m</option><option value="100">100 m</option></select></label></div><div class="layout"><section class="panel" id="navigationPanel"><div class="toolbar map-controls"><button id="fit" class="icon-control" aria-label="Enquadrar percurso" title="Enquadrar percurso"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><select id="base" aria-label="Mapa base"><option value="topo">OpenTopoMap</option><option value="esri">Esri Topographic</option><option value="sat">Esri Satellite</option><option value="osm">OpenStreetMap</option></select><button id="immersiveToggle" class="icon-control" type="button" aria-label="Mapa em ecrã inteiro" aria-pressed="false" title="Ecrã inteiro"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5h5v-5"/></svg></button></div><div class="map-ticks"><label><input id="wps" type="checkbox" checked> Waypoints</label><label><input id="ends" type="checkbox" checked> Etapas</label></div><div id="map"></div><div id="imProfileControl" hidden><button id="imProfileToggle" type="button" aria-label="Recolher altimetria" aria-expanded="true" title="Mostrar/ocultar altimetria">▾</button></div><div id="imGlass"><div id="profileWrap"><canvas id="profile"></canvas></div><div id="readout" class="muted"></div></div><details id="stages" hidden><summary>Stages <small id="stageCount"></small></summary><div id="choices"></div></details><details id="wpDetails"><summary>Waypoints <small id="wpTotal"></small></summary><div class="wp-content"><div class="toolbar"><input id="search" type="search" placeholder="Pesquisar waypoint"><button id="reset">Todos</button></div><p id="count" class="muted"></p><div id="wplist"></div></div></details></section></div></main><footer>V0.3.0 · Laboratório experimental · Raw usa as altitudes originais do GPX. A suavização aplica uma média por distância. Mapas requerem rede; não usar como único instrumento de navegação.</footer><script src="leaflet.js"></script><script src="app.js?v=0.3.0"></script><script src="segment-analysis.js?v=0.3.0"></script><script src="library.js?v=0.3.0"></script></body></html>
+</dialog><div id="status" role="status"></div><div class="route-summary"><h3 id="title"></h3><div class="stats" id="stats"></div><p id="description" class="muted"></p><label class="smoothing">Suavização da altimetria<select id="smooth"><option value="0" selected>Raw</option><option value="10">10 m</option><option value="25">25 m</option><option value="50">50 m</option><option value="100">100 m</option></select></label></div><div class="layout"><section class="panel" id="navigationPanel"><div class="toolbar map-controls"><button id="fit" class="icon-control" aria-label="Enquadrar percurso" title="Enquadrar percurso"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><select id="base" aria-label="Mapa base"><option value="topo">OpenTopoMap</option><option value="esri">Esri Topographic</option><option value="sat">Esri Satellite</option><option value="osm">OpenStreetMap</option></select><button id="immersiveToggle" class="icon-control" type="button" aria-label="Mapa em ecrã inteiro" aria-pressed="false" title="Ecrã inteiro"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5h5v-5"/></svg></button></div><div class="map-ticks"><label><input id="wps" type="checkbox" checked> Waypoints</label><label><input id="ends" type="checkbox" checked> Etapas</label></div><div id="map"></div><div id="imProfileControl" hidden><button id="imProfileToggle" type="button" aria-label="Recolher altimetria" aria-expanded="true" title="Mostrar/ocultar altimetria">▾</button></div><div id="imGlass"><div id="profileWrap"><canvas id="profile"></canvas></div><div id="readout" class="muted"></div></div><details id="stages" hidden><summary>Stages <small id="stageCount"></small></summary><div id="choices"></div></details><details id="wpDetails"><summary>Waypoints <small id="wpTotal"></small></summary><div class="wp-content"><div class="toolbar"><input id="search" type="search" placeholder="Pesquisar waypoint"><button id="reset">Todos</button></div><p id="count" class="muted"></p><div id="wplist"></div></div></details><details id="layers"><summary>Layers <small id="layerCount"></small></summary>
+<div class="lyBody"><div id="lyMain"></div><div id="lyRefs"></div>
+<div class="lyButtons"><button id="lyLibrary">+ Biblioteca</button><button id="lyImport">+ Importar GPX</button></div>
+<input id="lyFile" type="file" multiple hidden accept=".gpx,application/gpx+xml,application/xml,text/xml">
+<select id="lySession" aria-label="Adicionar da sessão" hidden></select>
+<div class="lyButtons" id="lyTools" hidden><button id="lyFit">Enquadrar visíveis</button><button id="lyReset">Retirar todas</button></div>
+<p role="status" id="lyMessage"></p><small>As referências mostram o traçado completo e ficam apenas nesta sessão. A análise segue o percurso principal.</small></div></details></section></div></main><footer>V0.4.0 · Laboratório experimental · Raw usa as altitudes originais do GPX. A suavização aplica uma média por distância. Mapas requerem rede; não usar como único instrumento de navegação.</footer><script src="leaflet.js"></script><script src="app.js?v=0.4.0"></script><script src="segment-analysis.js?v=0.4.0"></script><script src="library.js?v=0.4.0"></script><script src="layers.js?v=0.4.0"></script></body></html>

@@ -1,4 +1,4 @@
-# Nav Lab Planner · v0.3.0
+# Nav Lab Planner · v0.4.0
 
 Uma Vida a Caminhar · GPX Explorer
 
@@ -34,3 +34,9 @@ A janela de 10, 25, 50 ou 100 m corresponde à largura total da média móvel ce
 ## Biblioteca local
 
 Guardar mantém o GPX completo, mesmo com uma etapa isolada ou suavização ativa. A biblioteca IndexedDB é local ao navegador ou app instalada. O GPX não é enviado para o repositório. Guardar cópia cria uma entrada separada. Atualizar substitui um percurso por outro GPX após validação e confirmação, conservando o nome da entrada. Exportar recupera o GPX sem suavização. Eliminar remove só a cópia local. Mantém os originais na Drive porque o armazenamento local pode ser limpo. Não existe sincronização entre dispositivos.
+
+## Layers
+
+Abre o percurso principal como habitualmente. Em Layers podes sobrepor GPX da biblioteca, da sessão ou de vários ficheiros locais. As referências mostram os traçados completos com padrões e cores diferentes. O contador indica quantos percursos estão visíveis, incluindo o principal. Enquadrar visíveis ajusta o mapa ao conjunto.
+
+Tornar principal troca o percurso analisado pela referência escolhida. O principal anterior passa a referência completa. Perfil, etapas, estatísticas e waypoints seguem só o principal. Retirar uma referência não apaga o GPX da biblioteca. O conjunto de camadas é temporário e desaparece ao recarregar a app.

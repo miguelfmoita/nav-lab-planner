@@ -4,6 +4,7 @@
     list = $("libList"),
     search = $("libSearch"),
     file = $("libFile");
+  let pickingLayer = false;
   let rows = [],
     target = null;
   const norm = (s) => s.trim().normalize("NFC").toLocaleLowerCase("pt-PT");
@@ -157,6 +158,24 @@
         b.onclick = action(fn);
         buttons.append(b);
       }
+      if (pickingLayer) {
+        button(
+          "Adicionar camada",
+          () => {
+            const route = {
+              ...parseGPX(row.xml, row.name),
+              xml: row.xml,
+              filename: row.filename,
+              savedId: row.id,
+            };
+            dialog.close();
+            window.plannerLayers.add([route]);
+          },
+          "primary",
+        );
+        list.append(card);
+        continue;
+      }
       button("Abrir", () => openRoute(row), "primary");
       button("Atualizar", () => {
         target = row;
@@ -187,6 +206,7 @@
           )
             return;
           await write(null, row);
+          window.plannerLayers?.forget(row.id);
           const i = routes.findIndex((r) => r.savedId === row.id);
           if (i >= 0) {
             const selectedIndex = Number($("route").value);
@@ -232,14 +252,20 @@
         if (activeKey.endsWith("/0")) $("title").textContent = name;
       }
     }
+    window.plannerLayers?.refresh();
     status("Guardado neste dispositivo · " + name);
     await load();
   });
-  $("openLib").onclick = action(async () => {
+  $("lyLibrary").onclick = action(() => showLibrary(true));
+  $("openLib").onclick = action(() => showLibrary(false));
+  async function showLibrary(pick) {
+    pickingLayer = pick;
+    $("libTitle").textContent = pick ? "Escolher referência" : "Biblioteca local";
+    list.replaceChildren();
     search.value = "";
     dialog.showModal();
     await load();
-  });
+  }
   $("libClose").onclick = () => dialog.close();
   search.oninput = render;
   file.onchange = action(async () => {

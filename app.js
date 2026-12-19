@@ -615,6 +615,7 @@ function activate(i, j = 0, preserve = false) {
   }
   const views = filtered.views;
   current = views[j];
+  window.plannerLayers?.activate(master);
   activeKey = i + "/" + j;
   $("saveRoute").textContent=master.savedId?"Guardar cópia":"Guardar";
   $("stages").hidden = views.length < 3;
@@ -636,7 +637,7 @@ function activate(i, j = 0, preserve = false) {
         ),
       );
       b.onclick = () => {
-        activate(i, n);
+        activate(routes.indexOf(master), n);
         $("choices").children[n].focus({ preventScroll: true });
       };
       return b;
