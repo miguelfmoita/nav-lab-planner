@@ -227,9 +227,46 @@ function icon(cls, txt) {
 function fit() {
   if (current)
     map.fitBounds(L.latLngBounds(current.pts.map(xy)), {
-      padding: [30, 30],
+      padding: [44, 44],
       maxZoom: 16,
     });
+}
+function drawStageFlags(view) {
+  const parts = view.parts?.length > 1 ? view.parts : [view];
+  const start = view.pts[0],
+    finish = view.pts.at(-1);
+  const loop = dist(start, finish) < 0.025;
+  function flag(point, label, title) {
+    const tip = document.createElement("span");
+    tip.textContent = title;
+    const icon = L.divIcon({
+      className: "stageFlag",
+      html: label,
+      iconSize: [Math.max(32, label.length * 9 + 8), 24],
+      iconAnchor: [2, 39],
+    });
+    L.marker(xy(point), { icon, title, zIndexOffset: 1500 })
+      .bindTooltip(tip, { direction: "top", offset: [14, -38] })
+      .addTo(endLayer);
+  }
+  flag(
+    start,
+    loop ? "A/B" : "A",
+    (loop ? "Início / fim" : "Início") + " · " + parts[0].label,
+  );
+  for (let i = 1; i < parts.length; i++) {
+    const prev = parts[i - 1].pts.at(-1),
+      next = parts[i].pts[0];
+    const gap = dist(prev, next) > 0.025;
+    if (gap) flag(prev, "F" + i, "Fim · " + parts[i - 1].label);
+    flag(
+      next,
+      "E" + (i + 1),
+      (gap ? "Início · " : "Fim de " + parts[i - 1].label + " → ") +
+        parts[i].label,
+    );
+  }
+  if (!loop) flag(finish, "B", "Fim · " + parts.at(-1).label);
 }
 function mapDraw() {
   routeLayer.clearLayers();
@@ -248,18 +285,7 @@ function mapDraw() {
       interactive: false,
     }).addTo(routeLayer);
   }
-  if ($("ends").checked) {
-    const a = current.pts[0],
-      b = current.pts.at(-1),
-      loop = dist(a, b) < 0.025;
-    L.marker(xy(a), { icon: icon("endpoint", loop ? "A/B" : "A") })
-      .bindTooltip(loop ? "Início / fim" : "Início")
-      .addTo(endLayer);
-    if (!loop)
-      L.marker(xy(b), { icon: icon("endpoint", "B") })
-        .bindTooltip("Fim")
-        .addTo(endLayer);
-  }
+  if ($("ends").checked) drawStageFlags(current);
   if ($("wps").checked)
     current.wps.forEach((w, i) => {
       const m = L.marker(xy(w), { icon: icon("wpicon", String(i + 1)) }).addTo(

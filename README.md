@@ -1,4 +1,4 @@
-# Nav Lab Planner · v0.1.0
+# Nav Lab Planner · v0.1.1
 
 Uma Vida a Caminhar · GPX Explorer
 
@@ -14,3 +14,5 @@ Importa GPX locais com **Importar GPX**. Os ficheiros ficam na memória durante 
 Para testar localmente, executa `python3 -m http.server 8080` nesta pasta e abre http://localhost:8080/. Para publicar no GitHub Pages seleciona main e / (root).
 
 Baseado no Navigation Lab v0.4.6. Leaflet 1.9.4 incluído sob licença BSD, ver LICENSE-Leaflet.txt.
+
+Em Etapas, A e B indicam partida e chegada. E2 assinala o início da segunda etapa e assim sucessivamente. F1 identifica o fim da primeira etapa quando a seguinte começa a mais de 25 m. A/B indica um circuito.

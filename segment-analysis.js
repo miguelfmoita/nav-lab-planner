@@ -23,7 +23,7 @@
   panel.className = "sa-panel";
   panel.innerHTML =
     '<summary>Segment Analysis</summary><div class="sa-body" hidden><div class="sa-fields"><label>Início (km)<br><input class="sa-start" type="number" min="0" step="any" inputmode="decimal"></label><label>Fim (km)<br><input class="sa-end" type="number" min="0" step="any" inputmode="decimal"></label><button class="sa-full" aria-label="Percurso completo" title="Percurso completo">All</button></div><small hidden>Arrasta os limites no perfil ou seleciona um novo intervalo. Distâncias relativas ao perfil apresentado.</small><div class="sa-stats" aria-live="polite"></div><small class="sa-note" hidden></small></div>';
-  document.getElementById("stages").after(panel);
+  document.getElementById("stages").before(panel);
   const q = (x) => panel.querySelector(x),
     enable = panel,
     body = q(".sa-body"),
