@@ -43,6 +43,149 @@
     drag = null;
   const clamp = (v, l, h) => Math.max(l, Math.min(h, v)),
     number = (v) => Math.round(v * 100000) / 100000;
+  css.textContent += `
+  .sa-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px;margin-bottom:10px}
+  .sa-picks label{display:grid;gap:3px;min-width:0;font-weight:600}
+  .sa-picks select{width:100%;min-width:0;font-weight:400;font-size:16px;text-overflow:ellipsis}
+  .sa-body .sa-note,.sa-body .method{display:block;line-height:1.45;margin:8px 0}
+  .sa-body .climbs{border-top:1px solid var(--line);margin-top:12px}
+  .sa-body .climbs summary{padding:12px 0;font-size:15px}
+  .climbs button{display:block;width:100%;text-align:left;white-space:normal;margin:5px 0}
+  .climbs button[aria-pressed=true]{border:2px solid #17666d;background:#e6f4f3}
+  .sa-stats small{font-size:12px}
+  `;
+  const picks = document.createElement("div");
+  picks.className = "sa-picks";
+  picks.innerHTML =
+    '<label>From<select id="saFrom"></select></label><label>To<select id="saTo"></select></label>';
+  body.prepend(picks);
+  const [from, to] = picks.querySelectorAll("select");
+  note.hidden = false;
+  const climbs = document.createElement("details");
+  climbs.className = "climbs";
+  climbs.innerHTML =
+    '<summary></summary><small class="method">Deteção experimental em toda a vista ativa. Mínimo de 500 m, 100 m de ganho líquido e 4% de declive médio. Uma descida de 30 m desde o máximo separa duas subidas. Seleciona uma para a analisar.</small><div></div>';
+  body.append(climbs);
+  const climbList = climbs.lastElementChild;
+  const kmText = (v) =>
+    v.toLocaleString("pt-PT", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) + " km";
+  const percent = (v) =>
+    v.toLocaleString("pt-PT", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }) + "%";
+  function findClimbs() {
+    const result = [];
+    for (const { p } of pieces) {
+      let foot = null,
+        peak = null;
+      function finish() {
+        if (!foot) return;
+        const length = peak[3] - foot[3],
+          gain = peak[2] - foot[2];
+        if (length >= 0.5 && gain >= 100 && gain >= 40 * length)
+          result.push({ lo: foot[3], hi: peak[3], length, gain });
+        foot = peak = null;
+      }
+      for (const pt of p) {
+        if (!Number.isFinite(pt[2])) {
+          finish();
+          continue;
+        }
+        if (peak && peak[2] - pt[2] >= 30) finish();
+        if (!foot || pt[2] <= foot[2]) foot = peak = pt;
+        if (pt[2] > peak[2]) peak = pt;
+      }
+      finish();
+    }
+    return result;
+  }
+  let detected = [];
+  function prepareChoices() {
+    const options = current.wps
+      .map((w, i) => ({ k: w.k, label: i + 1 + ". " + w.name }))
+      .sort((x, y) => x.k - y.k);
+    for (const sel of [from, to]) {
+      sel.replaceChildren(new Option("Manual", ""));
+      sel.options[0].disabled = true;
+      const add = (name, k) =>
+        sel.add(new Option(name + " · " + kmText(k), String(k)));
+      if (sel === from) add("Início", 0);
+      for (const w of options)
+        if (sel === from ? w.k < total : w.k > 0) add(w.label, w.k);
+      if (sel === to) {
+        add("Fim", total);
+        sel.selectedIndex = sel.options.length - 1;
+      }
+    }
+    detected = findClimbs();
+    climbs.firstElementChild.textContent = "Subidas · " + detected.length;
+    climbList.replaceChildren(
+      ...detected.map(({ lo, hi, length, gain }, i) => {
+        const btn = document.createElement("button");
+        btn.textContent =
+          i +
+          1 +
+          " · " +
+          kmText(lo) +
+          " → " +
+          kmText(hi) +
+          " · " +
+          kmText(length) +
+          " · Δh +" +
+          Math.round(gain) +
+          " m · " +
+          percent(gain / (10 * length));
+        btn.onclick = () => {
+          apply(lo, hi);
+          frameSelection();
+        };
+        return btn;
+      }),
+    );
+    if (!detected.length)
+      climbList.textContent = current.complete
+        ? "Sem subidas que cumpram os critérios."
+        : "Altimetria incompleta. Sem subidas identificadas nos dados disponíveis.";
+  }
+  function frameSelection() {
+    const bounds = L.latLngBounds([]);
+    selectionLayer?.eachLayer((l) => {
+      if (l.getBounds) bounds.extend(l.getBounds());
+    });
+    if (bounds.isValid())
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
+  }
+  from.onchange = () => {
+    const v = Number(from.value);
+    apply(v, v >= b ? total : b);
+    frameSelection();
+  };
+  to.onchange = () => {
+    const v = Number(to.value);
+    apply(v <= a ? 0 : a, v);
+    frameSelection();
+  };
+  function reflect() {
+    for (const [sel, v] of [
+      [from, a],
+      [to, b],
+    ]) {
+      if (sel.value !== "" && +sel.value === v) continue;
+      sel.value =
+        Array.from(sel.options).find((o) => o.value !== "" && +o.value === v)
+          ?.value ?? "";
+    }
+    detected.forEach(({ lo, hi }, i) =>
+      climbList.children[i].setAttribute(
+        "aria-pressed",
+        String(lo === a && hi === b),
+      ),
+    );
+  }
   function getData() {
     if (!current) return { pieces: [], total: 0, axis: 0, key: "" };
     return {
@@ -65,8 +208,8 @@
       if (y < x || y < lo || x > hi) continue;
       if (y === x) {
         if (x >= lo && x <= hi) {
-          if (!result.length) result.push(u.slice(0, 3));
-          result.push(v.slice(0, 3));
+          if (!result.length) result.push(u.slice());
+          result.push(v.slice());
         }
         continue;
       }
@@ -83,6 +226,7 @@
             : t === 1
               ? v[2]
               : null,
+        x + (y - x) * t,
       ];
       if (!result.length) result.push(interp((l - x) / (y - x)));
       result.push(interp((h - x) / (y - x)));
@@ -102,6 +246,11 @@
     const segs = pieces
       .map((s) => cut(s.p, s.offset, a, b))
       .filter((s) => s.length > 1);
+    let ascent = 0,
+      descent = 0,
+      flat = 0,
+      rise = 0,
+      loss = 0;
     let up = 0,
       down = 0,
       low = Infinity,
@@ -118,6 +267,16 @@
         high = Math.max(high, z);
         if (i && Number.isFinite(seg[i - 1][2])) {
           const d = z - seg[i - 1][2];
+          const length = seg[i][3] - seg[i - 1][3];
+          if (length > 0) {
+            if (d > 20 * length + 1e-8) {
+              ascent += length;
+              rise += d;
+            } else if (d < -20 * length - 1e-8) {
+              descent += length;
+              loss += d;
+            } else flat += length;
+          }
           up += Math.max(0, d);
           down += Math.max(0, -d);
         }
@@ -133,12 +292,24 @@
         ? Math.round(last[2] - first[2])
         : NaN;
     const values = [
-      ["Distância", (b - a).toFixed(2) + " km"],
+      ["Distância", kmText(b - a)],
       ["D+", incomplete ? "—" : "+" + fmt(up)],
       ["D−", incomplete ? "—" : "−" + fmt(down)],
       ["Alt. máx.", incomplete ? "—" : fmt(high)],
       ["Alt. mín.", incomplete ? "—" : fmt(low)],
       ["Δh", incomplete ? "—" : (delta > 0 ? "+" : "") + fmt(delta)],
+      ["Subida", incomplete ? "—" : kmText(ascent)],
+      ["Plano", incomplete ? "—" : kmText(flat)],
+      ["Descida", incomplete ? "—" : kmText(descent)],
+      [
+        "Declive ↑",
+        incomplete || !ascent ? "—" : "+" + percent(rise / (10 * ascent)),
+      ],
+      ["% plano", incomplete ? "—" : percent((100 * flat) / (b - a))],
+      [
+        "Declive ↓",
+        incomplete || !descent ? "—" : percent(loss / (10 * descent)),
+      ],
     ];
     stats.innerHTML = values
       .map(([k, v]) => "<div><small>" + k + "</small><b>" + v + "</b></div>")
@@ -148,6 +319,9 @@
       : segs.length > 1
         ? "Segmentos independentes: sem somar saltos de altitude nas ligações."
         : "D+/D− calculados ponto a ponto, com interpolação nos limites.";
+    if (!incomplete)
+      note.textContent +=
+        " Plano de −2% a +2%. Declives médios ponderados pela distância, sem suavização.";
     const l = (a / axis) * 100,
       r = (b / axis) * 100;
     range.style.left = l + "%";
@@ -187,25 +361,31 @@
     }
   }
   function apply(l, h) {
-    a = number(clamp(l, 0, total));
-    b = number(clamp(h, 0, total));
+    a = clamp(l, 0, total);
+    b = clamp(h, 0, total);
     if (a > b) [a, b] = [b, a];
     start.value = a.toFixed(2);
     end.value = b.toFixed(2);
+    reflect();
     syncSliders();
     paint();
   }
   function sync() {
+    if (current && activeKey === signature && enable.open === !body.hidden) {
+      if (enable.open) syncSliders();
+      return;
+    }
     const d = getData(),
       changed = d.key !== signature;
     signature = d.key;
     pieces = d.pieces;
-    total = number(d.total);
+    total = d.total;
     axis = d.axis || 1;
-    start.max = end.max = total;
+    start.max = end.max = Math.ceil(total * 100) / 100;
     enable.disabled = !total;
     body.hidden = overlay.hidden = !enable.open || !total;
-    if (changed) {
+    if (changed && current) {
+      prepareChoices();
       a = 0;
       b = total;
     }
@@ -218,7 +398,10 @@
   start.onchange = () =>
     moveThumb(0, start.value === "" ? a : Number(start.value));
   end.onchange = () => moveThumb(1, end.value === "" ? b : Number(end.value));
-  q(".sa-full").onclick = () => apply(0, total);
+  q(".sa-full").onclick = () => {
+    apply(0, total);
+    fit();
+  };
   const km = (e) =>
     clamp(
       ((e.clientX - overlay.getBoundingClientRect().left) /

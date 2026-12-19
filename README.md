@@ -1,4 +1,4 @@
-# Nav Lab Planner · v0.1.1
+# Nav Lab Planner · v0.2.0
 
 Uma Vida a Caminhar · GPX Explorer
 
@@ -16,3 +16,11 @@ Para testar localmente, executa `python3 -m http.server 8080` nesta pasta e abre
 Baseado no Navigation Lab v0.4.6. Leaflet 1.9.4 incluído sob licença BSD, ver LICENSE-Leaflet.txt.
 
 Em Etapas, A e B indicam partida e chegada. E2 assinala o início da segunda etapa e assim sucessivamente. F1 identifica o fim da primeira etapa quando a seguinte começa a mais de 25 m. A/B indica um circuito.
+
+## Segment Analysis
+
+From e To usam a posição projetada de cada waypoint no percurso atual. Em passagens repetidas verifica o km ou ajusta manualmente. Ao cruzar um limite, o outro volta ao extremo do percurso. All recupera a vista completa da seleção ativa.
+
+Cada par de pontos com distância positiva é classificado pelo declive horizontal. Plano inclui −2% a +2%. As médias de subida e descida são ponderadas pela distância de cada classe. D+ e D− incluem também as pequenas variações no plano. O ruído da altimetria pode afetar os valores.
+
+Subidas procura um mínimo local e o máximo seguinte até uma perda de 30 m ou ao fim dos dados contínuos. Exige 500 m de extensão, 100 m de ganho líquido e 4% de inclinação média. A lista abrange toda a etapa ou percurso ativo. Δh representa a diferença de cotas. A deteção é experimental.
