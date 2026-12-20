@@ -81,6 +81,7 @@ function parseGPX(xml, label) {
   );
   const rows = all(hasTrack ? "trkseg" : "rte")
     .map((n) => ({
+      node: n,
       owner: hasTrack ? n.parentElement : n,
       points: [...n.children].filter(
         (p) => p.localName === (hasTrack ? "trkpt" : "rtept"),
@@ -141,6 +142,12 @@ function parseGPX(xml, label) {
     rows.map((r) => r.points),
     label,
   );
+  // Only direct children can describe a route. Never inherit waypoint text.
+  function descriptionOf(node) {
+    return node ? val(node, "desc") || val(node, "cmt") : "";
+  }
+  full.description = descriptionOf(child(root, "metadata")) ||
+    descriptionOf(root) || (owners.length === 1 ? descriptionOf(owners[0]) : "");
   full.parts = [];
   if (rows.length > 1) {
     const groups =
@@ -162,6 +169,9 @@ function parseGPX(xml, label) {
           ? g.name
           : String(i + 1).padStart(2, "0") + " · " + (g.name || "Etapa"),
       );
+      part.description = owners.length > 1
+        ? descriptionOf(g.rows[0].owner)
+        : descriptionOf(g.rows[0].node);
       part.wps = part.wps.filter(
         (w, j) => w.off <= full.wps[j].off + 1 || w.off <= 25,
       );
@@ -692,6 +702,12 @@ function activate(i, j = 0, preserve = false) {
   $("readout").textContent = "";
   if (!preserve) $("search").value = "";
   $("title").textContent = current.label;
+  $("descScope").textContent = j ? "· " + current.label : "· Percurso completo";
+  const text = $("routeText");
+  text.textContent = current.description || (j
+    ? "O GPX não inclui uma descrição desta etapa."
+    : "O GPX não inclui uma descrição deste percurso.");
+  text.classList.toggle("muted", !current.description);
   $("description").textContent =
     current.pts.length +
     " pontos · " +

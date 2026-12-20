@@ -1,4 +1,4 @@
-# Nav Lab Planner · v0.4.1
+# Nav Lab Planner · v0.4.2
 
 Uma Vida a Caminhar · GPX Explorer
 
@@ -44,3 +44,7 @@ Tornar principal troca o percurso analisado pela referência escolhida. O princi
 ## Perfis das camadas
 
 Cada traçado começa no seu km 0. O gráfico partilha as escalas em km e metros, até ao fim do percurso visível mais longo, e aplica a mesma suavização a todos. Os mesmos quilómetros não implicam a mesma localização. Só o principal controla a leitura, a seleção e a análise. A opção Etapas mostra também os limites das referências no mapa e no gráfico. Um círculo marca o início, um losango a transição e um quadrado o fim. Os troços sem altitude ficam em branco.
+
+## Descrição
+
+A secção entre Stages e Waypoints mostra a descrição geral dos metadados GPX ou, na sua ausência, do único track ou rota. Cada etapa usa a descrição do respetivo track, rota ou segmento. Na ausência de desc, é usado cmt do mesmo elemento. Se faltar texto, a secção avisa. As descrições dos waypoints continuam separadas.
