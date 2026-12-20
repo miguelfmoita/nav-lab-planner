@@ -106,7 +106,11 @@ body.immersive #imGlass{bottom:calc(var(--floor) + var(--credit-height,34px) + 6
 #lyMessage{font-size:13px}
 #layerCount{font-weight:400}
 #lySession{font-size:16px;max-width:100%}
-</style></head><body><header><div class="headbar"><small>UMA VIDA A CAMINHAR</small><button id="refresh" type="button">Atualizar app ↻</button></div><h1>Nav Lab Planner</h1><p>GPX Explorer · V0.4.0</p></header><main><div class="routebar"><b>Percurso</b><select id="route" aria-label="Percurso"></select><label>Importar GPX<input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml,application/xml" multiple hidden></label></div><div class="libbar"><button id="openLib">Biblioteca</button><button id="saveRoute">Guardar</button></div>
+</style><style>
+.refPoint span{display:block;width:12px;height:12px;margin:2px;background:var(--inkRef);border:2px solid white;box-shadow:0 0 0 1px #172d3299}
+.refPoint.start span{border-radius:50%;background:white;border:3px solid var(--inkRef)}
+.refPoint.join span{transform:rotate(45deg)}
+</style></head><body><header><div class="headbar"><small>UMA VIDA A CAMINHAR</small><button id="refresh" type="button">Atualizar app ↻</button></div><h1>Nav Lab Planner</h1><p>GPX Explorer · V0.4.1</p></header><main><div class="routebar"><b>Percurso</b><select id="route" aria-label="Percurso"></select><label>Importar GPX<input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml,application/xml" multiple hidden></label></div><div class="libbar"><button id="openLib">Biblioteca</button><button id="saveRoute">Guardar</button></div>
 <dialog id="library" aria-labelledby="libTitle">
 <div class="libhead"><h2 id="libTitle">Biblioteca local</h2><button id="libClose">Fechar</button></div>
 <p>Só neste dispositivo e navegador. Mantém os originais na Drive. Limpar os dados do site pode apagar estas cópias.</p>
@@ -119,4 +123,4 @@ body.immersive #imGlass{bottom:calc(var(--floor) + var(--credit-height,34px) + 6
 <input id="lyFile" type="file" multiple hidden accept=".gpx,application/gpx+xml,application/xml,text/xml">
 <select id="lySession" aria-label="Adicionar da sessão" hidden></select>
 <div class="lyButtons" id="lyTools" hidden><button id="lyFit">Enquadrar visíveis</button><button id="lyReset">Retirar todas</button></div>
-<p role="status" id="lyMessage"></p><small>As referências mostram o traçado completo e ficam apenas nesta sessão. A análise segue o percurso principal.</small></div></details></section></div></main><footer>V0.4.0 · Laboratório experimental · Raw usa as altitudes originais do GPX. A suavização aplica uma média por distância. Mapas requerem rede; não usar como único instrumento de navegação.</footer><script src="leaflet.js"></script><script src="app.js?v=0.4.0"></script><script src="segment-analysis.js?v=0.4.0"></script><script src="library.js?v=0.4.0"></script><script src="layers.js?v=0.4.0"></script></body></html>
+<p role="status" id="lyMessage"></p><small>As referências mostram o traçado completo e ficam apenas nesta sessão. Perfis em km desde cada partida. O cursor e a análise seguem o principal. Etapas mostra ○ início, ◆ transição e ■ fim.</small></div></details></section></div></main><footer>V0.4.1 · Laboratório experimental · Raw usa as altitudes originais do GPX. A suavização aplica uma média por distância. Mapas requerem rede; não usar como único instrumento de navegação.</footer><script src="leaflet.js"></script><script src="app.js?v=0.4.1"></script><script src="segment-analysis.js?v=0.4.1"></script><script src="library.js?v=0.4.1"></script><script src="layers.js?v=0.4.1"></script></body></html>

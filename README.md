@@ -1,4 +1,4 @@
-# Nav Lab Planner · v0.4.0
+# Nav Lab Planner · v0.4.1
 
 Uma Vida a Caminhar · GPX Explorer
 
@@ -40,3 +40,7 @@ Guardar mantém o GPX completo, mesmo com uma etapa isolada ou suavização ativ
 Abre o percurso principal como habitualmente. Em Layers podes sobrepor GPX da biblioteca, da sessão ou de vários ficheiros locais. As referências mostram os traçados completos com padrões e cores diferentes. O contador indica quantos percursos estão visíveis, incluindo o principal. Enquadrar visíveis ajusta o mapa ao conjunto.
 
 Tornar principal troca o percurso analisado pela referência escolhida. O principal anterior passa a referência completa. Perfil, etapas, estatísticas e waypoints seguem só o principal. Retirar uma referência não apaga o GPX da biblioteca. O conjunto de camadas é temporário e desaparece ao recarregar a app.
+
+## Perfis das camadas
+
+Cada traçado começa no seu km 0. O gráfico partilha as escalas em km e metros, até ao fim do percurso visível mais longo, e aplica a mesma suavização a todos. Os mesmos quilómetros não implicam a mesma localização. Só o principal controla a leitura, a seleção e a análise. A opção Etapas mostra também os limites das referências no mapa e no gráfico. Um círculo marca o início, um losango a transição e um quadrado o fim. Os troços sem altitude ficam em branco.

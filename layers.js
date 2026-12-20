@@ -12,6 +12,48 @@
   const same = (a, b) =>
     a === b || a.xml === b.xml || Boolean(a.savedId && a.savedId === b.savedId);
   const present = (r) => same(r, main) || refs.some((x) => same(x.route, r));
+  // Mark the boundaries of tracks, not every recording gap within a track.
+  function boundaries(route) {
+    const stages = route.parts?.length > 1 ? route.parts : [route];
+    const points = [];
+    let index = 0;
+    for (const stage of stages) {
+      const start = route.segments[index][0];
+      index += stage.segments.length;
+      const end = route.segments[index - 1].at(-1);
+      const prev = points.at(-1);
+      if (prev && dist(prev.p, start) <= 0.025) {
+        prev.kind = "join";
+        if (start.z !== null) prev.p=start;
+        prev.title += " → " + stage.label;
+      } else
+        points.push({
+          p: start,
+          kind: "start",
+          title: "Início · " + stage.label,
+        });
+      points.push({ p: end, kind: "end", title: "Fim · " + stage.label });
+    }
+    return points;
+  }
+  function profiles() {
+    const metres = Number($("smooth").value);
+    const visible = refs.filter((r) => map.hasLayer(r.group));
+    for (const r of visible) {
+      if (r.metres === metres) continue;
+      r.metres = metres;
+      r.view = metres ? smoothView(r.route, metres) : r.route;
+      r.marks = boundaries(r.view);
+    }
+    return visible;
+  }
+  function stageMarkers() {
+    for (const r of refs) {
+      if ($("ends").checked) r.group.addLayer(r.markers);
+      else r.group.removeLayer(r.markers);
+    }
+  }
+  $("ends").addEventListener("change", stageMarkers);
   function create(route, id = serial++) {
     const color = colors[id % colors.length],
       dash = dashes[(id + Math.floor(id / colors.length)) % dashes.length];
@@ -31,8 +73,29 @@
         opacity: 0.94,
       }).addTo(group);
     }
+    const markers = L.layerGroup();
+    const marks = boundaries(route);
+    const loop = dist(route.pts[0], route.pts.at(-1)) < 0.025;
+    for (const [i, m] of marks.entries()) {
+      if (loop && i === marks.length - 1) continue;
+      const kind = loop && i === 0 ? "join" : m.kind;
+      const tip = el(
+        "span",
+        route.label + " · " + (loop && i === 0 ? "Início / fim" : m.title),
+      );
+      const icon = L.divIcon({
+        className: "refPoint " + kind,
+        html: '<span style="--inkRef:' + color + '"></span>',
+        iconSize: [16, 16],
+        iconAnchor: [8, 8],
+      });
+      L.marker(xy(m.p), { icon, zIndexOffset: -1500, title: tip.textContent })
+        .bindTooltip(tip)
+        .addTo(markers);
+    }
+    if ($("ends").checked) group.addLayer(markers);
     group.addTo(map);
-    return { route, group, color, dash, id };
+    return { route, group, color, dash, id, markers };
   }
   function fitAll() {
     const bounds = L.latLngBounds(current.pts.map(xy));
@@ -63,7 +126,7 @@
     }
     main = next;
     message.textContent = "";
-    refresh();
+    refresh(false);
   }
   function promote(r) {
     let i = routes.findIndex((item) => same(item, r.route));
@@ -85,6 +148,7 @@
         if (toggle.checked) ref.group.addTo(map);
         else ref.group.remove();
         count();
+        drawProfile();
       };
       label.append(toggle);
     }
@@ -127,7 +191,7 @@
       " / " +
       (1 + refs.length);
   }
-  function refresh() {
+  function refresh(redraw = true) {
     $("lyMain").replaceChildren(row(current));
     $("lyRefs").replaceChildren(...refs.map((r) => row(r.route, r)));
     const select = $("lySession");
@@ -139,6 +203,7 @@
     select.hidden = select.options.length < 2;
     $("lyTools").hidden = !refs.length;
     count();
+    if (redraw) drawProfile();
   }
   $("lySession").onchange = (e) => {
     if (e.target.value !== "") add([routes[Number(e.target.value)]]);
@@ -179,6 +244,6 @@
       }
     refresh();
   }
-  window.plannerLayers = { activate, add, refresh, forget };
+  window.plannerLayers = { activate, add, refresh, forget, profiles };
   refresh();
 })();

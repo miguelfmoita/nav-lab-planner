@@ -396,7 +396,7 @@ function at(k) {
 function drawProfile() {
   if (!current) return;
   const cv = $("profile"),
-    w = cv.clientWidth,
+    w = cv.getBoundingClientRect().width,
     h = cv.clientHeight;
   if (!w || !h) return;
   const dpr = devicePixelRatio || 1;
@@ -405,16 +405,27 @@ function drawProfile() {
   const ctx = cv.getContext("2d");
   ctx.scale(dpr, dpr);
   const d = current,
-    lo = d.min === null ? 0 : Math.floor(d.min / 25) * 25,
-    hi = Math.max(lo + 25, d.max === null ? 25 : Math.ceil(d.max / 25) * 25),
-    x = (k) => 44 + (k / d.k) * (w - 58),
+    refs = window.plannerLayers?.profiles() || [],
+    all = [d, ...refs.map((r) => r.view)],
+    axis = Math.max(...all.map((v) => v.k)),
+    heights = all.filter((v) => v.min !== null),
+    lo = heights.length
+      ? Math.floor(Math.min(...heights.map((v) => v.min)) / 25) * 25
+      : 0,
+    hi = Math.max(
+      lo + 25,
+      heights.length
+        ? Math.ceil(Math.max(...heights.map((v) => v.max)) / 25) * 25
+        : 25,
+    ),
+    x = (k) => 44 + (k / axis) * (w - 58),
     y = (z) => 13 + ((hi - z) / (hi - lo)) * (h - 39);
-  plot = { w, h, x, y };
+  plot = { w, h, x, y, axis };
   ctx.font = "11px system-ui";
   ctx.fillStyle = "#52666b";
   for (let i = 0; i <= 4; i++) {
     const z = lo + ((hi - lo) * i) / 4,
-      k = (d.k * i) / 4;
+      k = (axis * i) / 4;
     ctx.fillText(fmt(z, 0) + " m", 0, y(z) + 4);
     ctx.strokeStyle = "#e0e8e5";
     ctx.beginPath();
@@ -423,26 +434,58 @@ function drawProfile() {
     ctx.stroke();
     ctx.fillText(fmt(k, 1) + " km", Math.min(w - 47, x(k) - 7), h - 6);
   }
-  if (d.min === null) {
+  if (!heights.length) {
     ctx.fillText("GPX sem altitudes", 55, 40);
     return;
   }
-  for (const s of d.segments) {
-    ctx.beginPath();
-    let started = false;
-    for (const p of s) {
-      if (p.z === null) {
-        started = false;
-        continue;
+  function trace(view, color, width, dash) {
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.setLineDash(dash);
+    for (const s of view.segments) {
+      ctx.beginPath();
+      let started = false;
+      for (const p of s) {
+        if (p.z === null) {
+          started = false;
+          continue;
+        }
+        if (started) ctx.lineTo(x(p.k), y(p.z));
+        else ctx.moveTo(x(p.k), y(p.z));
+        started = true;
       }
-      if (started) ctx.lineTo(x(p.k), y(p.z));
-      else ctx.moveTo(x(p.k), y(p.z));
-      started = true;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
     }
-    ctx.strokeStyle = "#17666d";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.restore();
   }
+  function marks(points, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    for (const { p, kind } of points) {
+      if (p.z === null) continue;
+      ctx.save();
+      ctx.translate(x(p.k), y(p.z));
+      ctx.beginPath();
+      if (kind === "start") ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      else {
+        if (kind === "join") ctx.rotate(Math.PI / 4);
+        ctx.rect(-2.6, -2.6, 5.2, 5.2);
+      }
+      ctx.fillStyle = kind === "start" ? "white" : color;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  for (const ref of refs)
+    trace(ref.view, ref.color, 1.65, ref.dash.split(" ").map(Number));
+  trace(d, "#17666d", refs.length ? 2.4 : 2, []);
+  if ($("ends").checked) for (const ref of refs) marks(ref.marks, ref.color);
   const labels = [];
   if ($("wps").checked)
     d.wps.forEach((p, i) => {
@@ -489,13 +532,11 @@ function drawProfile() {
 function hoverAt(e) {
   if (!current || !plot) return;
   const r = $("profile").getBoundingClientRect(),
-    k = Math.max(
-      0,
-      Math.min(
-        current.k,
-        ((e.clientX - r.left - 44) / (r.width - 58)) * current.k,
-      ),
-    );
+    k = ((e.clientX - r.left - 44) / (r.width - 58)) * plot.axis;
+  if (k < 0 || k > current.k) {
+    clearProfileHover();
+    return;
+  }
   hover = at(k);
   hoverLayer.clearLayers();
   L.circleMarker(xy(hover), {
@@ -515,12 +556,13 @@ function hoverAt(e) {
 }
 $("profile").addEventListener("pointermove", hoverAt);
 $("profile").addEventListener("pointerdown", hoverAt);
-$("profile").addEventListener("pointerleave", () => {
+$("profile").addEventListener("pointerleave", clearProfileHover);
+function clearProfileHover() {
   hover = null;
   hoverLayer.clearLayers();
   $("readout").textContent = "";
   drawProfile();
-});
+}
 let activeKey = "";
 // Integrate the linear GPX profile over a centred window in kilometres.
 // Shorten both halves equally at boundaries to preserve endpoint heights.
@@ -617,7 +659,7 @@ function activate(i, j = 0, preserve = false) {
   current = views[j];
   window.plannerLayers?.activate(master);
   activeKey = i + "/" + j;
-  $("saveRoute").textContent=master.savedId?"Guardar cópia":"Guardar";
+  $("saveRoute").textContent = master.savedId ? "Guardar cópia" : "Guardar";
   $("stages").hidden = views.length < 3;
   $("stageCount").textContent =
     "· " + (j ? current.label + " / " : "") + master.parts.length;
@@ -701,8 +743,12 @@ $("file").onchange = async (e) => {
   let first = routes.length;
   for (const f of e.target.files) {
     try {
-      const xml=await f.text();
-      routes.push({...parseGPX(xml,f.name.replace(/\.gpx$/i,"")),xml,filename:f.name});
+      const xml = await f.text();
+      routes.push({
+        ...parseGPX(xml, f.name.replace(/\.gpx$/i, "")),
+        xml,
+        filename: f.name,
+      });
     } catch (err) {
       errors.push(f.name + ": " + err.message);
     }
@@ -734,8 +780,12 @@ for (const [i, set] of [pts.slice(0, mid + 1), pts.slice(mid)].entries()) {
   tr.before(t);
 }
 tr.remove();
-const demoXml=new XMLSerializer().serializeToString(demoDoc);
-routes.push({...parseGPX(demoXml,"Chevreuse · Demonstração"),xml:demoXml,filename:"Chevreuse.gpx"});
+const demoXml = new XMLSerializer().serializeToString(demoDoc);
+routes.push({
+  ...parseGPX(demoXml, "Chevreuse · Demonstração"),
+  xml: demoXml,
+  filename: "Chevreuse.gpx",
+});
 options(0);
 if (location.protocol !== "file:" && "serviceWorker" in navigator)
   navigator.serviceWorker

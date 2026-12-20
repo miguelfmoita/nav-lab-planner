@@ -386,8 +386,13 @@
     syncSliders();
     paint();
   }
-  let lastView = null, lastSource = null;
+  let lastView = null,
+    lastSource = null;
   function sync() {
+    // Limit hit testing and handles to the principal trace on the common axis.
+    if (plot && current)
+      overlay.style.right =
+        14 + Math.max(0, plot.w - 58) * (1 - current.k / plot.axis) + "px";
     const updated = current !== lastView;
     lastView = current;
     if (
@@ -400,7 +405,8 @@
       return;
     }
     const d = getData(),
-      source = routes[Number($("route").value)], changed = d.key !== signature || source !== lastSource;
+      source = routes[Number($("route").value)],
+      changed = d.key !== signature || source !== lastSource;
     lastSource = source;
     signature = d.key;
     pieces = d.pieces;
