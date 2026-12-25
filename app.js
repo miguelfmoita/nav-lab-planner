@@ -150,6 +150,7 @@ function parseGPX(xml, label) {
     descriptionOf(root) || (owners.length === 1 ? descriptionOf(owners[0]) : "");
   full.parts = [];
   if (rows.length > 1) {
+    const stageByRow = new Map();
     const groups =
       owners.length > 1
         ? owners.map((o) => ({
@@ -175,8 +176,12 @@ function parseGPX(xml, label) {
       part.wps = part.wps.filter(
         (w, j) => w.off <= full.wps[j].off + 1 || w.off <= 25,
       );
+      part.stageIndex = full.parts.length;
+      g.rows.forEach(r => stageByRow.set(r, part.stageIndex));
       full.parts.push(part);
     }
+    if (full.parts.length > 1)
+      full.stageIndices = rows.map(r => stageByRow.get(r));
   }
   return full;
 }
@@ -278,19 +283,29 @@ function drawStageFlags(view) {
   }
   if (!loop) flag(finish, "B", "Fim · " + parts.at(-1).label);
 }
+// Use the original stage order even when only one stage is visible.
+const stagePalette = [
+  "#006bb0", "#ce4800", "#00785e", "#8a45ad",
+  "#a76b00", "#243e83", "#bc306a", "#486b20",
+];
+function stageColor(view, segment = 0) {
+  const i = view.stageIndex ?? view.stageIndices?.[segment];
+  if (i == null) return "#17666d";
+  return stagePalette[i] ?? `hsl(${(i * 137.508) % 360} 72% ${i % 2 ? 34 : 43}%)`;
+}
 function mapDraw() {
   routeLayer.clearLayers();
   wpLayer.clearLayers();
   endLayer.clearLayers();
   if (!current) return;
-  for (const s of current.segments) {
+  for (const [i, s] of current.segments.entries()) {
     L.polyline(s.map(xy), {
       color: "white",
       weight: 7,
       interactive: false,
     }).addTo(routeLayer);
     L.polyline(s.map(xy), {
-      color: "#17666d",
+      color: stageColor(current, i),
       weight: 4,
       interactive: false,
     }).addTo(routeLayer);
@@ -429,7 +444,8 @@ function drawProfile() {
         : 25,
     ),
     x = (k) => 44 + (k / axis) * (w - 58),
-    y = (z) => 13 + ((hi - z) / (hi - lo)) * (h - 39);
+    bottom = h - (d.stageIndices ? 42 : 26),
+    y = (z) => 13 + ((hi - z) / (hi - lo)) * (bottom - 13);
   plot = { w, h, x, y, axis };
   ctx.font = "11px system-ui";
   ctx.fillStyle = "#52666b";
@@ -453,7 +469,7 @@ function drawProfile() {
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.setLineDash(dash);
-    for (const s of view.segments) {
+    for (const [i, s] of view.segments.entries()) {
       ctx.beginPath();
       let started = false;
       for (const p of s) {
@@ -465,7 +481,7 @@ function drawProfile() {
         else ctx.moveTo(x(p.k), y(p.z));
         started = true;
       }
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = color ?? stageColor(view, i);
       ctx.lineWidth = width;
       ctx.stroke();
     }
@@ -494,7 +510,30 @@ function drawProfile() {
   }
   for (const ref of refs)
     trace(ref.view, ref.color, 1.65, ref.dash.split(" ").map(Number));
-  trace(d, "#17666d", refs.length ? 2.4 : 2, []);
+  trace(d, null, refs.length ? 2.4 : 2, []);
+  if (d.stageIndices) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "bold 10px system-ui";
+    let lastRight = 42;
+    for (let i = 0; i < d.segments.length; i++) {
+      const stage = d.stageIndices[i];
+      if (stage == null) continue;
+      const left = x(d.segments[i][0].k);
+      while (d.stageIndices[i + 1] === stage) i++;
+      const width = x(d.segments[i].at(-1).k) - left;
+      const label = "E" + (stage + 1);
+      ctx.fillStyle = stageColor(d, i);
+      ctx.fillRect(left, bottom + 3, Math.max(0, width - 1), 3);
+      const half = ctx.measureText(label).width / 2, center = left + width / 2;
+      if (center - half >= lastRight) {
+        lastRight = center + half + 3;
+        ctx.fillStyle = "#172d32";
+        ctx.fillText(label, left + width / 2, bottom + 17);
+      }
+    }
+    ctx.restore();
+  }
   if ($("ends").checked) for (const ref of refs) marks(ref.marks, ref.color);
   const labels = [];
   if ($("wps").checked)
@@ -513,7 +552,7 @@ function drawProfile() {
         ctx.strokeStyle = selected === i ? "#855b16" : "#9ba8a7";
         ctx.beginPath();
         ctx.moveTo(xx, 12);
-        ctx.lineTo(xx, h - 26);
+        ctx.lineTo(xx, bottom);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = "#172d32";
@@ -528,7 +567,7 @@ function drawProfile() {
     ctx.strokeStyle = "#172d32";
     ctx.beginPath();
     ctx.moveTo(x(hover.k), 12);
-    ctx.lineTo(x(hover.k), h - 26);
+    ctx.lineTo(x(hover.k), bottom);
     ctx.stroke();
     if (hover.z !== null) {
       ctx.fillStyle = "#fff";
@@ -676,6 +715,11 @@ function activate(i, j = 0, preserve = false) {
   $("choices").replaceChildren(
     ...views.map((v, n) => {
       const b = el("button", n ? v.label : "All stages");
+      if (n) {
+        const swatch = el("span");
+        swatch.style.cssText = "display:inline-block;width:1em;height:.65em;border-radius:3px;border:1px solid white;margin-right:.4em;background:" + stageColor(v);
+        b.prepend(swatch);
+      }
       b.setAttribute("aria-pressed", String(n === j));
       b.append(
         el(

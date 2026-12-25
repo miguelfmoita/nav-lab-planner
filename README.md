@@ -1,4 +1,4 @@
-# Nav Lab Planner · v0.4.2
+# Nav Lab Planner · v0.4.3
 
 Uma Vida a Caminhar · GPX Explorer
 
@@ -6,7 +6,7 @@ Uma Vida a Caminhar · GPX Explorer
 
 Importa GPX locais com **Importar GPX**. Os ficheiros ficam na memória durante a sessão até escolheres Guardar. Os fornecedores de mapas recebem pedidos das zonas visualizadas. Os mapas requerem Internet.
 
-- **Stages** permite isolar tracks ou, num track único, segmentos. All stages repõe o percurso completo. A demonstração divide um percurso de Chevreuse em duas partes.
+- **Stages** permite isolar tracks ou, num track único, segmentos. Cada etapa mantém a mesma cor no mapa, no perfil e na lista. All stages repõe o percurso completo. A demonstração divide um percurso de Chevreuse em duas partes.
 - **Segment Analysis** permite ajustar o intervalo em km. Fecha a secção para remover a seleção.
 - **Waypoints** permite pesquisar nomes e descrições. Cada etapa inclui os pontos mais próximos dessa etapa e os que ficam a até 25 m dela. Pode haver pontos partilhados.
 - D+ e D− usam a altimetria selecionada. Raw preserva os valores originais. Sem altimetria completa ficam indisponíveis.

@@ -257,7 +257,12 @@
     if (!enable.open || !total) return;
     const m = map;
     const segs = pieces
-      .map((s) => cut(s.p, s.offset, a, b))
+      .map((s, i) => {
+        const section = cut(s.p, s.offset, a, b);
+        if (current.stageIndices || current.stageIndex != null)
+          section.color = stageColor(current, i);
+        return section;
+      })
       .filter((s) => s.length > 1);
     let ascent = 0,
       descent = 0,
@@ -349,13 +354,13 @@
       for (const seg of segs) {
         const xy = seg.map((p) => p.slice(0, 2));
         L.polyline(xy, {
-          color: "#fff",
+          color: seg.color ? "#ffc055" : "#fff",
           weight: 9,
           opacity: 0.95,
           interactive: false,
         }).addTo(selectionLayer);
         L.polyline(xy, {
-          color: "#855b16",
+          color: seg.color || "#855b16",
           weight: 5,
           opacity: 1,
           interactive: false,

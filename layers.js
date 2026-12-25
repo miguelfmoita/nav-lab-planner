@@ -155,12 +155,17 @@
     const sample = el("span");
     sample.innerHTML =
       '<svg width="40" height="14" aria-hidden="true"><path d="M2 7H38" stroke="' +
-      (ref?.color || "#17666d") +
+      (ref?.color || stageColor(route)) +
       '" stroke-width="' +
       (ref ? 3 : 4) +
       '" stroke-linecap="round" stroke-dasharray="' +
       (ref?.dash || "none") +
       '"/></svg>';
+    if (!ref && route.stageIndices) {
+      const colors = route.parts.map(part => stageColor(part));
+      sample.innerHTML = '<svg width="40" height="14" aria-hidden="true">' +
+        colors.map((c, i) => `<rect x="${40*i/colors.length}" y="5" width="${40/colors.length}" height="4" fill="${c}"/>`).join("") + "</svg>";
+    }
     const title = el("strong", route.label);
     title.append(
       el(
